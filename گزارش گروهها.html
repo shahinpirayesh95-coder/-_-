@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>گزارش گروه‌ها</title>
+<meta name="claude:search" content="سامانهٔ گزارش‌دهی کلاسی با سه نقش: معلم، سرگروه و دانش‌آموز. سرگروه برای اعضای گروه گزارش و فایل ثبت می‌کند، معلم بازخورد و فایل می‌گذارد و دانش‌آموز فقط مطالب خودش را می‌بیند. شبیه دفتر گزارش مدرسه.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
+<style>
+:root{--bg:#eef1ee;--sf:#fff;--tx:#1b2827;--mu:#5c6d6a;--ac:#0d5c63;--on:#fff;--ac2:#e3eeee;--bd:#cfd8d5;--er:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121818;--sf:#1b2424;--tx:#e6efec;--mu:#9db0ab;--ac:#58c4b6;--on:#0b1514;--ac2:#1f3331;--bd:#2f3d3a;--er:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121818;--sf:#1b2424;--tx:#e6efec;--mu:#9db0ab;--ac:#58c4b6;--on:#0b1514;--ac2:#1f3331;--bd:#2f3d3a;--er:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.7 Vazirmatn,Tahoma,sans-serif}
+main{max-width:620px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:4px 0}h2{font-size:20px;margin:0 0 10px}h3{font-size:18px;margin:0}h4{font-size:15px;margin:12px 0 4px;color:var(--mu)}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+.mu{color:var(--mu);margin:2px 0 10px}
+input,textarea{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;margin:4px 0}
+input[type=file]{padding:8px}
+button{width:100%;font:inherit;font-weight:700;background:var(--ac);color:var(--on);border:0;border-radius:8px;padding:11px;margin:6px 0 0;cursor:pointer}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+#msg{min-height:0;color:var(--er);font-weight:700;margin:0 0 8px}
+details.mb{border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin-top:10px;background:var(--ac2)}
+summary{cursor:pointer;font-weight:700}
+.en{background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:6px 0}
+.en p{margin:0;white-space:pre-wrap}.en small{color:var(--mu)}
+.en img,.en video{max-width:100%;border-radius:8px;display:block;margin:6px 0}
+.en a{color:var(--ac);display:block;margin:4px 0;word-break:break-all}
+.cmp{margin-top:8px;border-top:1px dashed var(--bd);padding-top:6px}
+</style>
+</head>
+<body>
+<main><p id="msg" role="status"></p><div id="app"></div></main>
+<script>
+const $=s=>document.querySelector(s);
+let db=null,assets=null,S={g:[],r:[],f:[],pass:null},V={page:'home',o:{}},sess={};
+const nd=s=>String(s).trim().replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632);
+const nn=s=>String(s).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\s+/g,' ').trim();
+const by=(a,b)=>a.ts-b.ts;
+function h(t,a,...k){const e=document.createElement(t);for(const x in a||{}){if(x.startsWith('on'))e[x]=a[x];else if(x=='class')e.className=a[x];else e.setAttribute(x,a[x])}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
+const card=(...k)=>h('div',{class:'card'},...k);
+const btn=(t,fn,c)=>h('button',{class:c||'',onclick:fn},t);
+const inp=(p,t)=>h('input',{type:t||'text',placeholder:p,'aria-label':p,autocomplete:'off'});
+function say(m){V.msg=m;$('#msg').textContent=m}
+function go(p){V.page=p;say('');render();window.scrollTo(0,0)}
+function render(){
+  const app=$('#app');
+  if(!db){app.replaceChildren(card(h('h2',{},'ورود لازم است'),h('p',{},'برای استفاده از این صفحه باید با حساب claude.ai وارد شده باشید و صاحب صفحه شما را به‌عنوان مشارکت‌کننده دعوت کرده باشد.')));return}
+  app.replaceChildren(pages[V.page]());$('#msg').textContent=V.msg||''}
+function softRender(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))return;render()}
+function fm(title,fields,ok,label,back){
+  const ins=fields.map(([l,t])=>inp(l,t));
+  return card(h('h2',{},title),...ins,btn(label||'ادامه',()=>ok(...ins.map(i=>i.value))),btn('بازگشت',()=>go(back||'home'),'g'))}
+function fileEl(f){
+  const w=h('div');
+  if((f.type||'').startsWith('image/'))w.append(h('img',{src:f.url,alt:f.name,loading:'lazy'}));
+  else if((f.type||'').startsWith('video/'))w.append(h('video',{src:f.url,controls:''}));
+  w.append(h('a',{href:f.url,download:f.name},'دانلود: '+f.name));return w}
+const entry=r=>h('div',{class:'en'},r.text?h('p',{},r.text):null,...(r.files||[]).map(fileEl),h('small',{},new Date(r.ts).toLocaleDateString('fa-IR')));
+function editable(r,col){
+  const t=h('textarea',{rows:3});t.value=r.text||'';
+  const d=h('button',{class:'g',onclick:()=>{if(d.dataset.s)db.doc(col+'/'+r.id).delete();else{d.dataset.s=1;d.textContent='تأیید حذف'}}},'حذف');
+  return h('div',{class:'en'},t,...(r.files||[]).map(fileEl),btn('ذخیرهٔ ویرایش',async()=>{try{await db.doc(col+'/'+r.id).update({text:t.value.trim()});say('ذخیره شد')}catch(e){say('خطا: '+(e.message||e.code))}}),d)}
+function composer(ph,onSave){
+  const t=h('textarea',{rows:3,placeholder:ph,'aria-label':ph}),f=h('input',{type:'file',multiple:'','aria-label':'افزودن عکس یا فایل'});
+  const b=h('button',{onclick:async()=>{
+    b.disabled=true;b.textContent='در حال ارسال…';
+    try{
+      if(f.files.length&&!assets)throw new Error('آپلود فایل برای حساب شما فعال نیست');
+      const fs=[];for(const x of f.files){const u=await assets.upload(x);fs.push({url:u.url,name:x.name,type:x.type||u.contentType})}
+      await onSave(t.value.trim(),fs);t.value='';f.value='';say('ثبت شد')
+    }catch(e){say('خطا: '+(e.message||e.code))}
+    b.disabled=false;b.textContent='ثبت'}},'ثبت');
+  return h('div',{class:'cmp'},t,f,b)}
+function add(col,g,m,t,f){
+  if(!t&&!f.length)throw new Error('متن یا فایل لازم است');
+  return db.collection(col).add({gid:g.id,m,text:t,files:f,ts:Date.now()})}
+function member(g,m,role){
+  const k=g.id+'|'+m,rs=S.r.filter(x=>x.gid==g.id&&x.m==m).sort(by),fs=S.f.filter(x=>x.gid==g.id&&x.m==m).sort(by);
+  const d=h('details',{class:'mb'},h('summary',{},m+' ('+rs.length+' گزارش، '+fs.length+' بازخورد)'));
+  d.append(h('h4',{},'گزارش‌ها'));
+  rs.forEach(r=>d.append(role=='l'?editable(r,'reports'):entry(r)));
+  if(role=='l')d.append(composer('گزارش جدید برای '+m,(t,f)=>add('reports',g,m,t,f)));
+  d.append(h('h4',{},'بازخورد معلم'));
+  fs.forEach(r=>d.append(role=='t'?editable(r,'feedback'):entry(r)));
+  if(role=='t')d.append(composer('بازخورد برای '+m,(t,f)=>add('feedback',g,m,t,f)));
+  d.open=!!V.o[k];d.ontoggle=()=>{V.o[k]=d.open};return d}
+function groupEdit(g){
+  const gn=inp('نام گروه'),ln=inp('نام سرگروه'),box=h('div');gn.value=g.name;ln.value=g.leader;
+  const row=v=>{const i=inp('نام و نام خانوادگی عضو');i.value=v||'';i.dataset.old=v||'';const w=h('div',{},i,h('button',{class:'g',onclick:()=>w.remove()},'حذف عضو'));box.append(w)};
+  g.m.forEach(row);
+  return h('details',{class:'card'},h('summary',{},'ویرایش گروه'),gn,ln,h('h4',{},'اعضا'),box,btn('افزودن عضو',()=>row(),'g'),btn('ذخیرهٔ تغییرات',async()=>{
+    const ps=[...box.children].map(w=>[w.firstChild.dataset.old,nn(w.firstChild.value)]).filter(p=>p[1]),ms=ps.map(p=>p[1]);
+    if(!nn(gn.value)||!nn(ln.value)||!ms.length)return say('نام گروه، سرگروه و حداقل یک عضو لازم است');
+    if(new Set(ms).size<ms.length)return say('نام اعضا نباید تکراری باشد');
+    if(S.g.some(x=>x.id!=g.id&&x.name==nn(gn.value)))return say('این نام گروه قبلاً ثبت شده است');
+    try{
+      const u=[];
+      ps.forEach(([o,n])=>{if(o&&o!=n){S.r.filter(x=>x.gid==g.id&&x.m==o).forEach(x=>u.push(db.doc('reports/'+x.id).update({m:n})));S.f.filter(x=>x.gid==g.id&&x.m==o).forEach(x=>u.push(db.doc('feedback/'+x.id).update({m:n})))}});
+      await Promise.all(u);
+      await db.doc('groups/'+g.id).update({name:nn(gn.value),leader:nn(ln.value),m:ms});say('تغییرات ذخیره شد')
+    }catch(e){say('خطا: '+(e.message||e.code))}}))}
+function passCard(get,save){
+  const a=inp('رمز فعلی','password'),b=inp('رمز جدید','password'),c=inp('تکرار رمز جدید','password');
+  return h('details',{class:'card'},h('summary',{},'تغییر رمز'),a,b,c,btn('تغییر رمز',async()=>{
+    if(nd(a.value)!=get())return say('رمز فعلی درست نیست');
+    if(!nd(b.value)||nd(b.value)!=nd(c.value))return say('رمز جدید و تکرار آن یکی نیست');
+    try{await save(nd(b.value));a.value=b.value=c.value='';say('رمز تغییر کرد')}catch(e){say('خطا: '+(e.message||e.code))}}))}
+const pages={
+  home:()=>card(h('h1',{},'گزارش گروه‌ها'),h('p',{class:'mu'},'نقش خود را انتخاب کنید'),btn('معلم',()=>go('tLogin')),btn('سرگروه',()=>go('lMenu')),btn('دانش‌آموز',()=>go('sSearch'))),
+  tLogin:()=>fm('ورود معلم',[['رمز عبور','password']],p=>{if(nd(p)==(S.pass||'1234')){sess.t=1;go('tPanel')}else say('رمز اشتباه است')},'ورود'),
+  tPanel:()=>{
+    if(!sess.t)return pages.home();
+    const root=h('div');
+    root.append(card(h('h2',{},'پنل معلم'),btn('خروج',()=>{sess={};go('home')},'g')),passCard(()=>S.pass||'1234',n=>db.doc('config/teacher').set({pass:n})));
+    if(!S.g.length)root.append(card(h('p',{class:'mu'},'هنوز گروهی ثبت نشده است.')));
+    S.g.forEach(g=>root.append(card(h('h3',{},'گروه '+g.name),h('p',{class:'mu'},'سرگروه: '+g.leader),...g.m.map(m=>member(g,m,'t')))));
+    return root},
+  lMenu:()=>card(h('h2',{},'سرگروه'),btn('ورود',()=>go('lLogin')),btn('ثبت‌نام گروه جدید',()=>go('lReg1')),btn('بازگشت',()=>go('home'),'g')),
+  lLogin:()=>fm('ورود سرگروه',[['نام سرگروه'],['نام گروه'],['رمز ورود گروه','password']],(l,gn,p)=>{
+    const g=S.g.find(x=>x.leader==nn(l)&&x.name==nn(gn)&&x.pass==nd(p));
+    if(g){sess.g=g.id;go('lPanel')}else say('نام، گروه یا رمز درست نیست')},'ورود','lMenu'),
+  lReg1:()=>fm('ثبت‌نام سرگروه',[['رمز ثبت‌نام','password']],c=>nd(c)=='3431'?go('lReg2'):say('رمز ثبت‌نام اشتباه است'),'ادامه','lMenu'),
+  lReg2:()=>{
+    const gn=inp('نام گروه'),ln=inp('نام و نام خانوادگی سرگروه'),pw=inp('رمز ورود گروه','password'),box=h('div'),addM=()=>box.append(inp('نام و نام خانوادگی عضو'));addM();
+    return card(h('h2',{},'ثبت گروه'),gn,ln,h('h4',{},'اعضای گروه'),box,btn('افزودن عضو',addM,'g'),pw,btn('ادامه',async()=>{
+      const m=[...box.children].map(i=>nn(i.value)).filter(Boolean);
+      if(!nn(gn.value)||!nn(ln.value)||!m.length||!pw.value.trim())return say('نام گروه، سرگروه، رمز و حداقل یک عضو لازم است');
+      if(S.g.some(x=>x.name==nn(gn.value)))return say('این نام گروه قبلاً ثبت شده است');
+      try{const r=await db.collection('groups').add({name:nn(gn.value),leader:nn(ln.value),m,pass:nd(pw.value)});sess.g=r.id;go('lPanel')}catch(e){say('خطا: '+(e.message||e.code))}}),btn('بازگشت',()=>go('lMenu'),'g'))},
+  lPanel:()=>{
+    const g=S.g.find(x=>x.id==sess.g);
+    if(!sess.g)return pages.home();
+    if(!g)return card(h('p',{},'در حال بارگذاری…'));
+    const root=h('div');
+    root.append(card(h('h2',{},'گروه '+g.name),h('p',{class:'mu'},'سرگروه: '+g.leader),...g.m.map(m=>member(g,m,'l')),btn('خروج',()=>{sess={};go('home')},'g')),groupEdit(g),passCard(()=>g.pass,n=>db.doc('groups/'+g.id).update({pass:n})));
+    return root},
+  sSearch:()=>fm('ورود دانش‌آموز',[['نام خانوادگی خود را بنویسید']],q=>{if(!nn(q))return say('نام خانوادگی را وارد کنید');V.q=nn(q);go('sView')},'نمایش'),
+  sView:()=>{
+    const root=h('div');let n=0;
+    S.g.forEach(g=>g.m.filter(m=>m.includes(V.q)).forEach(m=>{n++;V.o[g.id+'|'+m]=true;root.append(card(h('h3',{},m),h('p',{class:'mu'},'گروه '+g.name),member(g,m,'s')))}));
+    if(!n)root.append(card(h('p',{},'عضوی با این نام خانوادگی در هیچ گروهی پیدا نشد.')));
+    root.append(btn('بازگشت',()=>go('sSearch'),'g'));return root}
+};
+function sub(col,key){db.collection(col).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));softRender()},e=>say('خطا در دریافت اطلاعات: '+(e.message||e.code)))}
+render();
+(async()=>{
+  try{db=await claude.use('db');assets=await claude.use('assets')}catch(e){}
+  render();
+  if(!db)return;
+  sub('groups','g');sub('reports','r');sub('feedback','f');
+  db.doc('config/teacher').onSnapshot(s=>{S.pass=s.exists?s.data().pass:null})
+})();
+</script>
+</body>
+</html>
